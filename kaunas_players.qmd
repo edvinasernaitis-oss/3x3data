@@ -27,6 +27,7 @@ names = names['1PTA'].unique()
 # PLAYERS
 
 ```{python}
+
 offense = []
 for name in names:
     games = wt[wt['players'].str.contains(name)]['GAME ID'].nunique()
@@ -56,18 +57,22 @@ pde = pd.DataFrame(defense)
 player_stats = pd.merge(poff, pde, on='Player')
 player_stats['OFF USAGE'] = ((player_stats['O IN POS'] / (player_stats['O IN POS'] + player_stats['O OUT POS']) * 100).round(1)).astype(str) + '%'
 player_stats['DEF USAGE'] = ((player_stats['D IN POS'] / (player_stats['D IN POS'] + player_stats['D OUT POS']) * 100).round(1)).astype(str) + '%'
-player_stats['OFF EFF'] = ((player_stats['O IN PTS'] / player_stats['O IN POS']) * 100).round(1)
-player_stats['DEF EFF'] = ((player_stats['D IN PTS'] / player_stats['D IN POS']) * 100).round(1)
-player_stats['POSS EFF'] = (player_stats['OFF EFF'] - player_stats['DEF EFF']) - (((player_stats['O OUT PTS'] / player_stats['O OUT POS']) - (player_stats['D OUT PTS'] / player_stats['D OUT POS'])) * 100).round(1)
+player_stats['OFF EFF'] = ((player_stats['O IN PTS'] / player_stats['O IN POS'])).round(2)
+player_stats['DEF EFF'] = ((player_stats['D IN PTS'] / player_stats['D IN POS'])).round(2)
+player_stats['POSS EFF'] = (player_stats['OFF EFF'] - player_stats['DEF EFF']) - (((player_stats['O OUT PTS'] / player_stats['O OUT POS']) - (player_stats['D OUT PTS'] / player_stats['D OUT POS']))).round(2)
 player_stats['+/- RATE'] = (player_stats['O IN PTS'] - player_stats['D IN PTS']) - (player_stats['O OUT PTS'] - player_stats['D OUT PTS'])
 player_stats = player_stats[['Player', 'GAMES', 'WINS', 'OFF USAGE', 'OFF EFF', 'DEF USAGE', 'DEF EFF', 'POSS EFF', '+/- RATE']]
-player_stats['Player'] = player_stats['Player'].replace({'VAIV': 'NOJUS VAIVADA',
-                                                         'SAUL': 'EVALDAS SAULYS',
-                                                         'LELI': 'KAJUS LELIUKAS',
-                                                         'JOCY': 'ROKAS JOCYS',
-                                                         'SORO': 'PAULIUS SOROKAS',
-                                                         'CELK': 'GABRIELIUS CELKA'})
+player_stats = player_stats.sort_values(['Player'])
+player_stats['Player'] = player_stats['Player'].replace({
+    'VAIV': 'NOJUS VAIVADA',
+    'SAUL': 'EVALDAS SAULYS',
+    'LELI': 'KAJUS LELIUKAS',
+    'JOCY': 'ROKAS JOCYS',
+    'SORO': 'PAULIUS SOROKAS',
+    'CELK': 'GABRIELIUS CELKA',
+    'RUBI': 'JOKUBAS RUBINAS'})
 player_stats = player_stats.set_index('Player')
+player_stats = player_stats.rename_axis(None)
 
 ast = o.groupby('AS')['PS'].sum()
 off_reb = o.groupby('OFFR')['REBC'].count()
@@ -87,25 +92,30 @@ for name in names:
                       'STEALS': steal.get(name, 0) / games})
 base_stats = pd.DataFrame(base_stas)
 players_pts = pd.DataFrame({
-    'PLAYER' :      ['VAIV', 'SAUL', 'LELI', 'JOCY', 'SORO', 'CELK'],
-    'SCORED PTS' :  [ 33/12,  50/7, 38/9, 66/12, 25/3, 12/5]
+    'PLAYER' :      ['VAIV', 'SAUL', 'LELI', 'JOCY', 'SORO', 'CELK', 'RUBI'],
+    'SCORED PTS' :  [ 64/22,  50/7, 110/19, 118/22, 25/3, 12/5, 33/10]
 })
 base_stats = pd.merge(base_stats, players_pts, left_on='Player', right_on='PLAYER', how='left')
 base_stats['CREATED PTS'] = base_stats['ASSISTED PTS'] + base_stats['SCORED PTS']
-base_stats['Player'] = base_stats['Player'].replace({'VAIV': 'NOJUS VAIVADA',
-                                                         'SAUL': 'EVALDAS SAULYS',
-                                                         'LELI': 'KAJUS LELIUKAS',
-                                                         'JOCY': 'ROKAS JOCYS',
-                                                         'SORO': 'PAULIUS SOROKAS',
-                                                         'CELK': 'GABRIELIUS CELKA'})
+base_stats = base_stats.sort_values(['Player'])
+base_stats['Player'] = base_stats['Player'].replace({
+    'VAIV': 'NOJUS VAIVADA',
+    'SAUL': 'EVALDAS SAULYS',
+    'LELI': 'KAJUS LELIUKAS',
+    'JOCY': 'ROKAS JOCYS',
+    'SORO': 'PAULIUS SOROKAS',
+    'CELK': 'GABRIELIUS CELKA',
+    'RUBI': 'JOKUBAS RUBINAS'})
 base_stats = base_stats.set_index('Player')
 base_stats = base_stats[['SCORED PTS', 'ASSISTED PTS', 'CREATED PTS', 'OFF REBS', 'DEF REBS', 'TOT REBS', 'TO', 'STEALS']]
 base_stats = base_stats.round(2)
+base_stats = base_stats.rename_axis(None)
 
 
 ```
 
 ## PLAYERS BASE STATS 1/2 ROW {height="50%"}
+
 
 ``` {python}
 
@@ -121,7 +131,7 @@ player_stats
 
 ```
 
-# 2VS2 OFFENSE
+# 2VS2 OFF
 
 ## 2VS2 OFFENSE ATTACKER Row {height="50%"}
 
@@ -129,49 +139,52 @@ player_stats
 comba = o.groupby('COA1').agg(o_poss_tot = ('PS', 'count'),
                               o_poss_pts = ('PS', 'sum'),
                               o_poss_eff = ('PS', 'mean'))
-comba['pr'] = (comba['o_poss_tot'] / comba['o_poss_tot'].sum() * 100).round(1)
-comba['o_poss_eff'] = (comba['o_poss_eff'] * 100).round(1)
-comba = comba.drop(['CELK', 'SORO'], axis='index')
+comba['pr'] = (comba['o_poss_tot'] / comba['o_poss_tot'].sum()).round(2)
+comba['o_poss_eff'] = (comba['o_poss_eff']).round(2)
+comba = comba.drop(['CELK', 'SORO', 'LELI'], axis='index')
 comba = comba.reset_index()
 
 combs = o.groupby('COA2').agg(o_poss_tot = ('PS', 'count'),
                               o_poss_pts = ('PS', 'sum'),
                               o_poss_eff = ('PS', 'mean'))
-combs['pr'] = (combs['o_poss_tot'] / combs['o_poss_tot'].sum() * 100).round(1)
-combs['o_poss_eff'] = (combs['o_poss_eff'] * 100).round(1)
+combs['pr'] = (combs['o_poss_tot'] / combs['o_poss_tot'].sum()).round(2)
+combs['o_poss_eff'] = (combs['o_poss_eff']).round(2)
+combs = combs.drop(['SAUL', 'RUBI'], axis='index')
 combs = combs.reset_index()
 
 amove = o.groupby(['COA1', 'A1M']).agg(o_poss_eff = ('PS', 'mean'))  
 amove = amove.reset_index()
 amove = amove.set_index(['COA1', 'A1M']).unstack()
 amove.columns = [f'{i}_{j}' for i, j in amove.columns]
-amove = amove.drop(['CELK', 'SORO'], axis='index')
+amove = amove.drop(['CELK', 'SORO', 'LELI'], axis='index')
 amove = amove.reset_index()
 amove = amove[['COA1', 'o_poss_eff_D', 'o_poss_eff_P', 'o_poss_eff_S']]
-amove[['o_poss_eff_D', 'o_poss_eff_P', 'o_poss_eff_S']] = (amove[['o_poss_eff_D', 'o_poss_eff_P', 'o_poss_eff_S']] * 100).round(1)
+amove[['o_poss_eff_D', 'o_poss_eff_P', 'o_poss_eff_S']] = (amove[['o_poss_eff_D', 'o_poss_eff_P', 'o_poss_eff_S']]).round(2)
 
 smove = o.groupby(['COA2', 'A2M']).agg(o_poss_eff = ('PS', 'mean'))
 smove = smove.reset_index()
 smove = smove.set_index(['COA2', 'A2M']).unstack()
 smove.columns = [f'{i}_{j}' for i, j in smove.columns]
+smove = smove.drop(['SAUL', 'RUBI'], axis='index')
 smove = smove.reset_index()
 smove = smove[['COA2', 'o_poss_eff_P', 'o_poss_eff_R']]
-smove[['o_poss_eff_P', 'o_poss_eff_R']] = (smove[['o_poss_eff_P', 'o_poss_eff_R']] * 100).round(1)
+smove[['o_poss_eff_P', 'o_poss_eff_R']] = (smove[['o_poss_eff_P', 'o_poss_eff_R']]).round(2)
 
 afs = o.groupby(['COA1', 'D1M']).agg(o_poss_eff = ('PS', 'mean'))
 afs = afs.reset_index()
 afs = afs.set_index(['COA1', 'D1M']).unstack()
 afs.columns = [f'{i}_{j}' for i, j in afs.columns]
-afs = afs.drop(['CELK', 'SORO'], axis='index')
+afs = afs.drop(['CELK', 'SORO', 'LELI'], axis='index')
 afs = afs.reset_index()
-afs[['o_poss_eff_F', 'o_poss_eff_S']] = (afs[['o_poss_eff_F', 'o_poss_eff_S']] * 100).round(1)
+afs[['o_poss_eff_F', 'o_poss_eff_S']] = (afs[['o_poss_eff_F', 'o_poss_eff_S']]).round(2)
 
 sfs = o.groupby(['COA2', 'D2M']).agg(o_poss_eff = ('PS', 'mean'))
 sfs = sfs.reset_index()
 sfs = sfs.set_index(['COA2', 'D2M']).unstack()
 sfs.columns = [f'{i}_{j}' for i, j in sfs.columns]
+sfs = sfs.drop(['SAUL', 'RUBI'], axis='index')
 sfs = sfs.reset_index()
-sfs[['o_poss_eff_F', 'o_poss_eff_S']] = (sfs[['o_poss_eff_F', 'o_poss_eff_S']] * 100).round(1)
+sfs[['o_poss_eff_F', 'o_poss_eff_S']] = (sfs[['o_poss_eff_F', 'o_poss_eff_S']]).round(2)
 ```
 
 ### 2VS2 OFFENSE ATTACKER 1/3 Column {width="33%"}
@@ -189,14 +202,14 @@ bar1 = plt.bar(x - w/2, v1, width = w, color = spalvos[2], edgecolor = 'w', labe
 bar2 = plt.bar(x + w/2, v2, width = w, color = spalvos[6], edgecolor = 'w', label='EFFICIENCY')
 for bar in bar1:
     height = bar.get_height()
-    ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
-                ha = 'center')
+    ax.annotate(text = f'{height*100:.0f}%', 
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
+                ha = 'center', fontsize=14)
 for bar in bar2:
     height = bar.get_height()
-    ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
-                ha = 'center')
+    ax.annotate(text = f'{height:.2f}', 
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
+                ha = 'center', fontsize=14)
 ax.spines['top'].set_visible(False)
 ax.spines['right'].set_visible(False)
 plt.xticks(x, cats)
@@ -221,18 +234,18 @@ bar2 = plt.bar(x , v2, width = w, color = spalvos[7], edgecolor = 'w', label='PA
 bar3 = plt.bar(x + w, v3, width = w, color = spalvos[15], edgecolor = 'w', label='SHOOT')
 for bar in bar1:
     height = bar.get_height()
-    ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
+    ax.annotate(text = f'{height:.2f}', 
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 for bar in bar2:
     height = bar.get_height()
-    ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
+    ax.annotate(text = f'{height:.2f}', 
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 for bar in bar3:
     height = bar.get_height()
-    ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
+    ax.annotate(text = f'{height:.2f}', 
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 ax.spines['top'].set_visible(False)
 ax.spines['right'].set_visible(False)
@@ -257,14 +270,14 @@ bar2 = plt.bar(x + w/2, v2, width = w, color = spalvos[18], edgecolor = 'w', lab
 
 for bar in bar1:
     height = bar.get_height()
-    ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
-                ha = 'center')
+    ax.annotate(text = f'{height:.2f}', 
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
+                ha = 'center', fontsize=14)
 for bar in bar2:
     height = bar.get_height()
-    ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
-                ha = 'center')
+    ax.annotate(text = f'{height:.2f}', 
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
+                ha = 'center', fontsize=14)
 ax.spines['top'].set_visible(False)
 ax.spines['right'].set_visible(False)
 plt.xticks(x, cats)
@@ -290,13 +303,13 @@ bar1 = plt.bar(x - w/2, v1, width = w, color = spalvos[2], edgecolor = 'w', labe
 bar2 = plt.bar(x + w/2, v2, width = w, color = spalvos[6], edgecolor = 'w', label='EFFICIENCY')
 for bar in bar1:
     height = bar.get_height()
-    ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
+    ax.annotate(text = f'{height*100:.0f}%', 
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 for bar in bar2:
     height = bar.get_height()
-    ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
+    ax.annotate(text = f'{height:.2f}', 
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 ax.spines['top'].set_visible(False)
 ax.spines['right'].set_visible(False)
@@ -320,13 +333,13 @@ bar1 = plt.bar(x - w/2, v1, width = w, color = spalvos[3], edgecolor = 'w', labe
 bar2 = plt.bar(x + w/2, v2, width = w, color = spalvos[15], edgecolor = 'w', label='ROLL')
 for bar in bar1:
     height = bar.get_height()
-    ax.annotate(text = f'{height}',
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
+    ax.annotate(text = f'{height:.2f}',
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 for bar in bar2:
     height = bar.get_height()
-    ax.annotate(text = f'{height}',
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
+    ax.annotate(text = f'{height:.2f}',
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 ax.spines['top'].set_visible(False)
 ax.spines['right'].set_visible(False)
@@ -351,13 +364,13 @@ bar2 = plt.bar(x + w/2, v2, width = w, color = spalvos[18], edgecolor = 'w', lab
 
 for bar in bar1:
     height = bar.get_height()
-    ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
+    ax.annotate(text = f'{height:.2f}', 
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 for bar in bar2:
     height = bar.get_height()
-    ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
+    ax.annotate(text = f'{height:.2f}', 
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 ax.spines['top'].set_visible(False)
 ax.spines['right'].set_visible(False)
@@ -366,7 +379,7 @@ plt.title('SCREENER EFFICIENCY (DEF MOVE)', fontsize = 16, fontweight = 'bold')
 plt.legend(frameon=False)
 ```
 
-# 2VS2 DEFENSE
+# 2VS2 DEF
 
 ## 2VS2 DEFENSE ATTACKER Row {height="50%"}
 
@@ -374,44 +387,50 @@ plt.legend(frameon=False)
 d_comba = d.groupby('COD1').agg(d_poss_tot = ('PS', 'count'),
                               d_poss_pts = ('PS', 'sum'),
                               d_poss_eff = ('PS', 'mean'))
-d_comba['pr'] = (d_comba['d_poss_tot'] / d_comba['d_poss_tot'].sum() * 100).round(1)
-d_comba['d_poss_eff'] = (d_comba['d_poss_eff'] * 100).round(1)
+d_comba['pr'] = (d_comba['d_poss_tot'] / d_comba['d_poss_tot'].sum()).round(2)
+d_comba['d_poss_eff'] = (d_comba['d_poss_eff']).round(2)
+d_comba = d_comba.drop(['SORO'], axis='index')
 d_comba = d_comba.reset_index()
 d_combs = d.groupby('COD2').agg(d_poss_tot = ('PS', 'count'),
                               d_poss_pts = ('PS', 'sum'),
                               d_poss_eff = ('PS', 'mean'))
-d_combs['pr'] = (d_combs['d_poss_tot'] / d_combs['d_poss_tot'].sum() * 100).round(1)
-d_combs['d_poss_eff'] = (d_combs['d_poss_eff'] * 100).round(1)
+d_combs['pr'] = (d_combs['d_poss_tot'] / d_combs['d_poss_tot'].sum()).round(2)
+d_combs['d_poss_eff'] = (d_combs['d_poss_eff']).round(2)
+d_combs = d_combs.drop(['SORO'], axis='index')
 d_combs = d_combs.reset_index()
 
 admove = d.groupby(['COD1', 'D1M']).agg(d_poss_eff = ('PS', 'mean'))  
 admove = admove.reset_index()
 admove = admove.set_index(['COD1', 'D1M']).unstack()
 admove.columns = [f'{i}_{j}' for i, j in admove.columns]
+admove = admove.drop(['SORO'], axis='index')
 admove = admove.reset_index()
-admove[['d_poss_eff_F', 'd_poss_eff_S']] = (admove[['d_poss_eff_F', 'd_poss_eff_S']] * 100).round(1)
+admove[['d_poss_eff_F', 'd_poss_eff_S']] = (admove[['d_poss_eff_F', 'd_poss_eff_S']]).round(2)
 
 sdmove = d.groupby(['COD2', 'D2M']).agg(d_poss_eff = ('PS', 'mean'))
 sdmove = sdmove.reset_index()
 sdmove = sdmove.set_index(['COD2', 'D2M']).unstack()
 sdmove.columns = [f'{i}_{j}' for i, j in sdmove.columns]
+sdmove = sdmove.drop(['SORO'], axis='index')
 sdmove = sdmove.reset_index()
-sdmove[['d_poss_eff_F', 'd_poss_eff_S']] = (sdmove[['d_poss_eff_F', 'd_poss_eff_S']] * 100).round(1)
+sdmove[['d_poss_eff_F', 'd_poss_eff_S']] = (sdmove[['d_poss_eff_F', 'd_poss_eff_S']]).round(2)
 
 d_amove = d.groupby(['COD1', 'A1M']).agg(d_poss_eff = ('PS', 'mean'))
 d_amove = d_amove.reset_index()
 d_amove = d_amove.set_index(['COD1', 'A1M']).unstack()
 d_amove.columns = [f'{i}_{j}' for i, j in d_amove.columns]
+d_amove = d_amove.drop(['SORO'], axis='index')
 d_amove = d_amove.reset_index()
 d_amove = d_amove[['COD1', 'd_poss_eff_D', 'd_poss_eff_P', 'd_poss_eff_S']]
-d_amove[['d_poss_eff_D', 'd_poss_eff_P', 'd_poss_eff_S']] = (d_amove[['d_poss_eff_D', 'd_poss_eff_P', 'd_poss_eff_S']] * 100).round(1)
+d_amove[['d_poss_eff_D', 'd_poss_eff_P', 'd_poss_eff_S']] = (d_amove[['d_poss_eff_D', 'd_poss_eff_P', 'd_poss_eff_S']]).round(2)
 
 d_smoves = d.groupby(['COD2', 'A2M']).agg(d_poss_eff = ('PS', 'mean'))
 d_smoves = d_smoves.reset_index()
 d_smoves = d_smoves.set_index(['COD2', 'A2M']).unstack()
 d_smoves.columns = [f'{i}_{j}' for i, j in d_smoves.columns]
+d_smoves = d_smoves.drop(['SORO'], axis='index')
 d_smoves = d_smoves.reset_index()
-d_smoves[['d_poss_eff_P', 'd_poss_eff_R']] = (d_smoves[['d_poss_eff_P', 'd_poss_eff_R']] * 100).round(1)
+d_smoves[['d_poss_eff_P', 'd_poss_eff_R']] = (d_smoves[['d_poss_eff_P', 'd_poss_eff_R']]).round(2)
 ```
 
 ### 2VS2 DEFENSE ATTACKER 1/3 Column {width="33%"}
@@ -429,13 +448,13 @@ bar1 = plt.bar(x - w/2, v1, width = w, color = spalvos[2], edgecolor = 'w', labe
 bar2 = plt.bar(x + w/2, v2, width = w, color = spalvos[6], edgecolor = 'w', label='EFFICIENCY')
 for bar in bar1:
     height = bar.get_height()
-    ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
+    ax.annotate(text = f'{height*100:.0f}%', 
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 for bar in bar2:
     height = bar.get_height()
-    ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
+    ax.annotate(text = f'{height:.2f}', 
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 ax.spines['top'].set_visible(False)
 ax.spines['right'].set_visible(False)
@@ -459,13 +478,13 @@ bar1 = plt.bar(x - w/2, v1, width = w, color = spalvos[3], edgecolor = 'w', labe
 bar2 = plt.bar(x + w/2, v2, width = w, color = spalvos[15], edgecolor = 'w', label='SWITCH')
 for bar in bar1:
     height = bar.get_height()
-    ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 9.5),
+    ax.annotate(text = f'{height:.2f}', 
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 for bar in bar2:
     height = bar.get_height()
-    ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 9.5),
+    ax.annotate(text = f'{height:.2f}', 
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 ax.spines['top'].set_visible(False)
 ax.spines['right'].set_visible(False)
@@ -491,18 +510,18 @@ bar2 = plt.bar(x , v2, width = w, color = spalvos[14], edgecolor = 'w', label='P
 bar3 = plt.bar(x + w, v3, width = w, color = spalvos[18], edgecolor = 'w', label='SHOOT')
 for bar in bar1:
     height = bar.get_height()
-    ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
+    ax.annotate(text = f'{height:.2f}', 
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 for bar in bar2:
     height = bar.get_height()
-    ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
+    ax.annotate(text = f'{height:.2f}', 
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 for bar in bar3:
     height = bar.get_height()
-    ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
+    ax.annotate(text = f'{height:.2f}', 
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 ax.spines['top'].set_visible(False)
 ax.spines['right'].set_visible(False)
@@ -528,13 +547,13 @@ bar1 = plt.bar(x - w/2, v1, width = w, color = spalvos[2], edgecolor = 'w', labe
 bar2 = plt.bar(x + w/2, v2, width = w, color = spalvos[6], edgecolor = 'w', label='EFFICIENCY')
 for bar in bar1:
     height = bar.get_height()
-    ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
+    ax.annotate(text = f'{height*100:.0f}%', 
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 for bar in bar2:
     height = bar.get_height()
-    ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
+    ax.annotate(text = f'{height:.2f}', 
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 ax.spines['top'].set_visible(False)
 ax.spines['right'].set_visible(False)
@@ -558,13 +577,13 @@ bar1 = plt.bar(x - w/2, v1, width = w, color = spalvos[3], edgecolor = 'w', labe
 bar2 = plt.bar(x + w/2, v2, width = w, color = spalvos[15], edgecolor = 'w', label='SWITCH')
 for bar in bar1:
     height = bar.get_height()
-    ax.annotate(text = f'{height}',
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
+    ax.annotate(text = f'{height:.2f}',
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 for bar in bar2:
     height = bar.get_height()
-    ax.annotate(text = f'{height}',
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
+    ax.annotate(text = f'{height:.2f}',
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 ax.spines['top'].set_visible(False)
 ax.spines['right'].set_visible(False)
@@ -588,13 +607,13 @@ bar1 = plt.bar(x - w/2, v1, width = w, color = spalvos[10], edgecolor = 'w', lab
 bar2 = plt.bar(x + w/2, v2, width = w, color = spalvos[14], edgecolor = 'w', label='PR')
 for bar in bar1:
     height = bar.get_height()
-    ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
+    ax.annotate(text = f'{height:.2f}', 
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 for bar in bar2:
     height = bar.get_height()
-    ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
+    ax.annotate(text = f'{height:.2f}', 
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 
 ax.spines['top'].set_visible(False)
@@ -611,29 +630,31 @@ o_iso_pe = o[(o['1VS1P'] == 'PE')]
 a_iso_pe = o_iso_pe.groupby('1VS1A').agg(o_poss_tot = ('PS', 'count'),
                                          o_poss_eff = ('PS', 'mean'))
 a_iso_pe['pr'] = a_iso_pe['o_poss_tot'] / a_iso_pe['o_poss_tot'].sum()
-a_iso_pe[['o_poss_eff', 'pr']] = (a_iso_pe[['o_poss_eff', 'pr']] * 100).round(1)
+a_iso_pe[['o_poss_eff', 'pr']] = (a_iso_pe[['o_poss_eff', 'pr']]).round(2)
+a_iso_pe = a_iso_pe.drop(['CELK','SORO'], axis='index')
 a_iso_pe = a_iso_pe.reset_index()
 
 o_iso_po = o[(o['1VS1P'] == 'PO')]
 a_iso_po = o_iso_po.groupby('1VS1A').agg(o_poss_tot = ('PS', 'count'),
                                          o_poss_eff = ('PS', 'mean'))
 a_iso_po['pr'] = a_iso_po['o_poss_tot'] / a_iso_po['o_poss_tot'].sum()
-a_iso_po[['o_poss_eff', 'pr']] = (a_iso_po[['o_poss_eff', 'pr']] * 100).round(1)
+a_iso_po[['o_poss_eff', 'pr']] = (a_iso_po[['o_poss_eff', 'pr']]).round(2)
 a_iso_po = a_iso_po.reset_index()
 
 o_iso_m_pe = o_iso_pe.groupby(['1VS1A', '1VS1M']).agg(o_poss_eff = ('PS', 'mean'))
 o_iso_m_pe = o_iso_m_pe.reset_index()
 o_iso_m_pe = o_iso_m_pe.set_index(['1VS1A', '1VS1M']).unstack()
 o_iso_m_pe.columns = [f'{i}_{j}' for i, j in o_iso_m_pe.columns]
+o_iso_m_pe = o_iso_m_pe.drop(['CELK', 'SORO'], axis='index')
 o_iso_m_pe = o_iso_m_pe.reset_index()
-o_iso_m_pe[['o_poss_eff_B', 'o_poss_eff_D', 'o_poss_eff_S']] = (o_iso_m_pe[['o_poss_eff_B', 'o_poss_eff_D', 'o_poss_eff_S']] * 100).round(1)
+o_iso_m_pe[['o_poss_eff_B', 'o_poss_eff_D', 'o_poss_eff_S']] = (o_iso_m_pe[['o_poss_eff_B', 'o_poss_eff_D', 'o_poss_eff_S']]).round(2)
 
 o_iso_m_po = o_iso_po.groupby(['1VS1A', '1VS1M']).agg(o_poss_eff = ('PS', 'mean'))
 o_iso_m_po = o_iso_m_po.reset_index()
 o_iso_m_po = o_iso_m_po.set_index(['1VS1A', '1VS1M']).unstack()
 o_iso_m_po.columns = [f'{i}_{j}' for i, j in o_iso_m_po.columns]
 o_iso_m_po = o_iso_m_po.reset_index()
-o_iso_m_po[['o_poss_eff_D', 'o_poss_eff_SE']] = (o_iso_m_po[['o_poss_eff_D', 'o_poss_eff_SE']] * 100).round(1)
+o_iso_m_po[['o_poss_eff_D', 'o_poss_eff_SE']] = (o_iso_m_po[['o_poss_eff_D', 'o_poss_eff_SE']]).round(2)
 
 ```
 
@@ -653,13 +674,13 @@ bar1 = plt.bar(x - w/2, v1, width = w, color = spalvos[2], edgecolor = 'w', labe
 bar2 = plt.bar(x + w/2, v2, width = w, color = spalvos[6], edgecolor = 'w', label='EFFICIENCY')
 for bar in bar1:
     height = bar.get_height()
-    ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
+    ax.annotate(text = f'{height*100:.0f}%', 
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 for bar in bar2:
     height = bar.get_height()
-    ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
+    ax.annotate(text = f'{height:.2f}', 
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 ax.spines['top'].set_visible(False)
 ax.spines['right'].set_visible(False)
@@ -685,18 +706,18 @@ bar2 = plt.bar(x , v2, width = w, color = spalvos[7], edgecolor = 'w', label='DR
 bar3 = plt.bar(x + w, v3, width = w, color = spalvos[15], edgecolor = 'w', label='SHOOT')
 for bar in bar1:
     height = bar.get_height()
-    ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
+    ax.annotate(text = f'{height:.2f}', 
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 for bar in bar2:
     height = bar.get_height()
-    ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
+    ax.annotate(text = f'{height:.2f}', 
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 for bar in bar3:
     height = bar.get_height()
-    ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
+    ax.annotate(text = f'{height:.2f}', 
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 ax.spines['top'].set_visible(False)
 ax.spines['right'].set_visible(False)
@@ -722,13 +743,13 @@ bar1 = plt.bar(x - w/2, v1, width = w, color = spalvos[2], edgecolor = 'w', labe
 bar2 = plt.bar(x + w/2, v2, width = w, color = spalvos[6], edgecolor = 'w', label='EFFICIENCY')
 for bar in bar1:
     height = bar.get_height()
-    ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
+    ax.annotate(text = f'{height*100:.0f}%', 
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 for bar in bar2:
     height = bar.get_height()
-    ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
+    ax.annotate(text = f'{height:.2f}', 
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 ax.spines['top'].set_visible(False)
 ax.spines['right'].set_visible(False)
@@ -754,13 +775,13 @@ bar2 = plt.bar(x , v2, width = w, color = spalvos[7], edgecolor = 'w', label='SE
 
 for bar in bar1:
     height = bar.get_height()
-    ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
+    ax.annotate(text = f'{height:.2f}', 
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 for bar in bar2:
     height = bar.get_height()
-    ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
+    ax.annotate(text = f'{height:.2f}', 
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 
 ax.spines['top'].set_visible(False)
@@ -777,7 +798,8 @@ de_iso_pe = d[(d['1VS1P'] == 'PE')]
 d_iso_pe = de_iso_pe.groupby('1VS1D').agg(d_poss_tot = ('PS', 'count'),
                                           d_poss_eff = ('PS', 'mean'))
 d_iso_pe['pr'] = d_iso_pe['d_poss_tot'] / d_iso_pe['d_poss_tot'].sum()
-d_iso_pe[['d_poss_eff', 'pr']] = (d_iso_pe[['d_poss_eff', 'pr']] * 100).round(1)
+d_iso_pe[['d_poss_eff', 'pr']] = (d_iso_pe[['d_poss_eff', 'pr']]).round(2)
+d_iso_pe = d_iso_pe.drop(['CELK','SORO'], axis='index')
 d_iso_pe = d_iso_pe.reset_index()
 
 
@@ -785,22 +807,25 @@ de_iso_po = d[(d['1VS1P'] == 'PO')]
 d_iso_po = de_iso_po.groupby('1VS1D').agg(d_poss_tot = ('PS', 'count'),
                                           d_poss_eff = ('PS', 'mean'))
 d_iso_po['pr'] = d_iso_po['d_poss_tot'] / d_iso_po['d_poss_tot'].sum()
-d_iso_po[['d_poss_eff', 'pr']] = (d_iso_po[['d_poss_eff', 'pr']] * 100).round(1)
+d_iso_po[['d_poss_eff', 'pr']] = (d_iso_po[['d_poss_eff', 'pr']]).round(2)
+d_iso_po = d_iso_po.drop(['CELK'], axis='index')
 d_iso_po = d_iso_po.reset_index()
 
 d_iso_m_pe = de_iso_pe.groupby(['1VS1D', '1VS1M']).agg(d_poss_eff = ('PS', 'mean'))
 d_iso_m_pe = d_iso_m_pe.reset_index()
 d_iso_m_pe = d_iso_m_pe.set_index(['1VS1D', '1VS1M']).unstack()
 d_iso_m_pe.columns = [f'{i}_{j}' for i, j in d_iso_m_pe.columns]
+d_iso_m_pe = d_iso_m_pe.drop(['CELK','SORO'], axis='index')
 d_iso_m_pe = d_iso_m_pe.reset_index()
-d_iso_m_pe[['d_poss_eff_B', 'd_poss_eff_D', 'd_poss_eff_S']] = (d_iso_m_pe[['d_poss_eff_B', 'd_poss_eff_D', 'd_poss_eff_S']] * 100).round(1)
+d_iso_m_pe[['d_poss_eff_B', 'd_poss_eff_D', 'd_poss_eff_S']] = (d_iso_m_pe[['d_poss_eff_B', 'd_poss_eff_D', 'd_poss_eff_S']]).round(2)
 
 d_iso_m_po = de_iso_po.groupby(['1VS1D', '1VS1M']).agg(d_poss_eff = ('PS', 'mean'))
 d_iso_m_po = d_iso_m_po.reset_index()
 d_iso_m_po = d_iso_m_po.set_index(['1VS1D', '1VS1M']).unstack()
 d_iso_m_po.columns = [f'{i}_{j}' for i, j in d_iso_m_po.columns]
+d_iso_m_po = d_iso_m_po.drop(['CELK'], axis='index')
 d_iso_m_po = d_iso_m_po.reset_index()
-d_iso_m_po[['d_poss_eff_D', 'd_poss_eff_SE']] = (d_iso_m_po[['d_poss_eff_D', 'd_poss_eff_SE']] * 100).round(1)
+d_iso_m_po[['d_poss_eff_D', 'd_poss_eff_SE']] = (d_iso_m_po[['d_poss_eff_D', 'd_poss_eff_SE']]).round(2)
 
 
 ```
@@ -822,13 +847,13 @@ bar1 = plt.bar(x - w/2, v1, width = w, color = spalvos[2], edgecolor = 'w', labe
 bar2 = plt.bar(x + w/2, v2, width = w, color = spalvos[6], edgecolor = 'w', label='EFFICIENCY')
 for bar in bar1:
     height = bar.get_height()
-    ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
+    ax.annotate(text = f'{height*100:.0f}%', 
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 for bar in bar2:
     height = bar.get_height()
-    ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
+    ax.annotate(text = f'{height:.2f}', 
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 ax.spines['top'].set_visible(False)
 ax.spines['right'].set_visible(False)
@@ -854,18 +879,18 @@ bar2 = plt.bar(x , v2, width = w, color = spalvos[7], edgecolor = 'w', label='DR
 bar3 = plt.bar(x + w, v3, width = w, color = spalvos[15], edgecolor = 'w', label='SHOOT')
 for bar in bar1:
     height = bar.get_height()
-    ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
+    ax.annotate(text = f'{height:.2f}', 
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 for bar in bar2:
     height = bar.get_height()
-    ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
+    ax.annotate(text = f'{height:.2f}', 
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 for bar in bar3:
     height = bar.get_height()
-    ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
+    ax.annotate(text = f'{height:.2f}', 
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 ax.spines['top'].set_visible(False)
 ax.spines['right'].set_visible(False)
@@ -891,13 +916,13 @@ bar1 = plt.bar(x - w/2, v1, width = w, color = spalvos[2], edgecolor = 'w', labe
 bar2 = plt.bar(x + w/2, v2, width = w, color = spalvos[6], edgecolor = 'w', label='EFFICIENCY')
 for bar in bar1:
     height = bar.get_height()
-    ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
+    ax.annotate(text = f'{height*100:.0f}%', 
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 for bar in bar2:
     height = bar.get_height()
-    ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
+    ax.annotate(text = f'{height:.2f}', 
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 ax.spines['top'].set_visible(False)
 ax.spines['right'].set_visible(False)
@@ -923,13 +948,13 @@ bar2 = plt.bar(x + w/2, v2, width = w, color = spalvos[7], edgecolor = 'w', labe
 
 for bar in bar1:
     height = bar.get_height()
-    ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
+    ax.annotate(text = f'{height:.2f}', 
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 for bar in bar2:
     height = bar.get_height()
     ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 
 ax.spines['top'].set_visible(False)
@@ -939,7 +964,7 @@ plt.title('POST MOVE EFFICIENCY', fontsize = 16, fontweight = 'bold')
 plt.legend(frameon=False)
 ```
 
-# SHOTS OFFENSE
+# SHOTS OFF
 
 ## 1PT OFFENSE SHOTS Row {height="50%"}
 
@@ -948,21 +973,24 @@ plt.legend(frameon=False)
 o_1pt = o.groupby('1PTA').agg(poss = ('PS', 'count'),
                               eff = ('PS', 'mean'))
 o_1pt['pr'] = o_1pt['poss'] / o_1pt['poss'].sum()
-o_1pt[['eff', 'pr']] = (o_1pt[['eff', 'pr']] * 100).round(1)
+o_1pt[['eff', 'pr']] = (o_1pt[['eff', 'pr']]).round(2)
+o_1pt = o_1pt.drop(['CELK','SORO'], axis='index')
 o_1pt = o_1pt.reset_index()
 
 o_1pt_p = o.groupby(['1PTA', '1PTP']).agg(eff = ('PS', 'mean'))
 o_1pt_p = o_1pt_p.reset_index()
 o_1pt_p = o_1pt_p.set_index(['1PTA', '1PTP']).unstack()
 o_1pt_p.columns = [f'{i}_{j}' for i, j in o_1pt_p.columns]
+o_1pt_p = o_1pt_p.drop(['CELK','SORO'], axis='index')
 o_1pt_p = o_1pt_p.reset_index()
-o_1pt_p[['eff_MI', 'eff_PA', 'eff_PO']] = (o_1pt_p[['eff_MI', 'eff_PA', 'eff_PO']] * 100).round(1)
+o_1pt_p[['eff_MI', 'eff_PA', 'eff_PO']] = (o_1pt_p[['eff_MI', 'eff_PA', 'eff_PO']]).round(2)
 
 o_ft_sh = o.groupby('FTA').agg(shot = ('FSH', 'sum'))
 o_ft_ma = o.groupby('FTA').agg(made = ('FMA', 'sum'))
 o_ft = o_ft_sh.join(o_ft_ma)                     
-o_ft['eff'] = (o_ft['made'] / o_ft['shot'] * 100).round(1)
-o_ft['pr'] = (o_ft['shot'] / o_ft['shot'].sum() * 100).round(1)
+o_ft['eff'] = (o_ft['made'] / o_ft['shot']).round(2)
+o_ft['pr'] = (o_ft['shot'] / o_ft['shot'].sum()).round(2)
+o_ft = o_ft.drop(['CELK','SORO'], axis='index')
 o_ft = o_ft.reset_index()
 
 ```
@@ -981,13 +1009,13 @@ bar1 = plt.bar(x - w/2, v1, width = w, color = spalvos[2], edgecolor = 'w', labe
 bar2 = plt.bar(x + w/2, v2, width = w, color = spalvos[6], edgecolor = 'w', label='EFFICIENCY')
 for bar in bar1:
     height = bar.get_height()
-    ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
+    ax.annotate(text = f'{height*100:.0f}%', 
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 for bar in bar2:
     height = bar.get_height()
-    ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
+    ax.annotate(text = f'{height:.2f}', 
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 ax.spines['top'].set_visible(False)
 ax.spines['right'].set_visible(False)
@@ -1013,18 +1041,18 @@ bar2 = plt.bar(x , v2, width = w, color = spalvos[15], edgecolor = 'w', label='P
 bar3 = plt.bar(x + w, v3, width = w, color = spalvos[3], edgecolor = 'w', label='POST')
 for bar in bar1:
     height = bar.get_height()
-    ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
+    ax.annotate(text = f'{height:.2f}', 
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 for bar in bar2:
     height = bar.get_height()
-    ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
+    ax.annotate(text = f'{height:.2f}', 
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 for bar in bar3:
     height = bar.get_height()
-    ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
+    ax.annotate(text = f'{height:.2f}', 
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 ax.spines['top'].set_visible(False)
 ax.spines['right'].set_visible(False)
@@ -1043,17 +1071,17 @@ w = 0.4
 x = np.arange(len(cats))
 fig, ax = plt.subplots(figsize = (7.5, 4.65), layout = 'constrained')
 spalvos = plt.color_sequences["tab20c"]
-bar1 = plt.bar(x - w/2, v1, width = w, color = spalvos[2], edgecolor = 'w', label='POSSESSIONS %')
+bar1 = plt.bar(x - w/2, v1, width = w, color = spalvos[2], edgecolor = 'w', label='% OF ALL FTs')
 bar2 = plt.bar(x + w/2, v2, width = w, color = spalvos[6], edgecolor = 'w', label='EFFICIENCY')
 for bar in bar1:
     height = bar.get_height()
-    ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
+    ax.annotate(text = f'{height*100:.0f}%', 
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 for bar in bar2:
     height = bar.get_height()
     ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 ax.spines['top'].set_visible(False)
 ax.spines['right'].set_visible(False)
@@ -1069,15 +1097,17 @@ plt.legend(frameon=False)
 o_2pt = o.groupby('2PTA').agg(poss = ('PS', 'count'),
                               eff = ('PS', 'mean'))
 o_2pt['pr'] = o_2pt['poss'] / o_2pt['poss'].sum()
-o_2pt[['eff', 'pr']] = (o_2pt[['eff', 'pr']] * 100).round(1)
+o_2pt[['eff', 'pr']] = (o_2pt[['eff', 'pr']]).round(2)
+o_2pt = o_2pt.drop(['CELK','SORO'], axis='index')
 o_2pt = o_2pt.reset_index()
 
 o_2pt_m = o.groupby(['2PTA', '2PTM']).agg(eff = ('PS', 'mean'))
 o_2pt_m = o_2pt_m.reset_index()
 o_2pt_m = o_2pt_m.set_index(['2PTA', '2PTM']).unstack()
 o_2pt_m.columns = [f'{i}_{j}' for i, j in o_2pt_m.columns]
+o_2pt_m = o_2pt_m.drop(['CELK','SORO'], axis='index')
 o_2pt_m = o_2pt_m.reset_index()
-o_2pt_m[['eff_C', 'eff_D']] = (o_2pt_m[['eff_C', 'eff_D']] * 100).round(1)
+o_2pt_m[['eff_C', 'eff_D']] = (o_2pt_m[['eff_C', 'eff_D']]).round(2)
 
 ```
 
@@ -1095,13 +1125,13 @@ bar1 = plt.bar(x - w/2, v1, width = w, color = spalvos[2], edgecolor = 'w', labe
 bar2 = plt.bar(x + w/2, v2, width = w, color = spalvos[6], edgecolor = 'w', label='EFFICIENCY')
 for bar in bar1:
     height = bar.get_height()
-    ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
+    ax.annotate(text = f'{height*100:.0f}%', 
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 for bar in bar2:
     height = bar.get_height()
-    ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
+    ax.annotate(text = f'{height:.2f}', 
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 ax.spines['top'].set_visible(False)
 ax.spines['right'].set_visible(False)
@@ -1125,13 +1155,13 @@ bar1 = plt.bar(x - w/2, v1, width = w, color = spalvos[15], edgecolor = 'w', lab
 bar2 = plt.bar(x + w/2, v2, width = w, color = spalvos[3], edgecolor = 'w', label='OFF THE DRIBBLE')
 for bar in bar1:
     height = bar.get_height()
-    ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
+    ax.annotate(text = f'{height:.2f}', 
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 for bar in bar2:
     height = bar.get_height()
-    ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
+    ax.annotate(text = f'{height:.2f}', 
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 
 ax.spines['top'].set_visible(False)
@@ -1144,18 +1174,20 @@ plt.legend(frameon=False)
 ### 2PT OFFENSE SHOTS 3/3 Column {width="33%"}
 
 
-# SHOTS DEFENSE
+# SHOTS DEF
 
 ``` {python}
 d_1pt = d.groupby('1PTD').agg(poss = ('PS', 'count'),
                               eff = ('PS', 'mean'))
 d_1pt['pr'] = d_1pt['poss'] / d_1pt['poss'].sum()
-d_1pt[['eff', 'pr']] = (d_1pt[['eff', 'pr']] * 100).round(1)
+d_1pt[['eff', 'pr']] = (d_1pt[['eff', 'pr']]).round(2)
+d_1pt = d_1pt.drop(['CELK', 'SORO'], axis='index')
 d_1pt = d_1pt.reset_index()
 d_2pt = d.groupby('2PTD').agg(poss = ('PS', 'count'),
                               eff = ('PS', 'mean'))
 d_2pt['pr'] = d_2pt['poss'] / d_2pt['poss'].sum()
-d_2pt[['eff', 'pr']] = (d_2pt[['eff', 'pr']] * 100).round(1)
+d_2pt[['eff', 'pr']] = (d_2pt[['eff', 'pr']]).round(2)
+d_2pt = d_2pt.drop(['CELK', 'SORO'], axis='index')
 d_2pt = d_2pt.reset_index()
 
 ```
@@ -1176,13 +1208,13 @@ bar1 = plt.bar(x - w/2, v1, width = w, color = spalvos[2], edgecolor = 'w', labe
 bar2 = plt.bar(x + w/2, v2, width = w, color = spalvos[6], edgecolor = 'w', label='EFFICIENCY')
 for bar in bar1:
     height = bar.get_height()
-    ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
+    ax.annotate(text = f'{height*100:.0f}%', 
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 for bar in bar2:
     height = bar.get_height()
-    ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
+    ax.annotate(text = f'{height:.2f}', 
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 ax.spines['top'].set_visible(False)
 ax.spines['right'].set_visible(False)
@@ -1207,13 +1239,13 @@ bar1 = plt.bar(x - w/2, v1, width = w, color = spalvos[2], edgecolor = 'w', labe
 bar2 = plt.bar(x + w/2, v2, width = w, color = spalvos[6], edgecolor = 'w', label='EFFICIENCY')
 for bar in bar1:
     height = bar.get_height()
-    ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
+    ax.annotate(text = f'{height*100:.0f}%', 
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 for bar in bar2:
     height = bar.get_height()
-    ax.annotate(text = f'{height}', 
-                xy = (bar.get_x() + bar.get_width() / 2, height - 4.5),
+    ax.annotate(text = f'{height:.2f}', 
+                xy = (bar.get_x() + bar.get_width() / 2, height - 0.05),
                 ha = 'center')
 ax.spines['top'].set_visible(False)
 ax.spines['right'].set_visible(False)
